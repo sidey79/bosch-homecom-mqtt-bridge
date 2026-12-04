@@ -4,7 +4,7 @@ aiosignal==1.4.0
 attrs==26.1.0
 frozenlist==1.8.0
 homecom_alt==1.9.4
-idna==3.20
+idna==3.21
 multidict==7.2.1
 paho-mqtt==2.2.0
 propcache==0.5.4
