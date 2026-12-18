@@ -30,7 +30,7 @@ _LOGGER = logging.getLogger(__name__)
 
 LOGIN_FAILED = "LOGIN_FAILED"
 LOGIN_LIFETIME = 600.0  # seconds a started login waits for its code
-CLOSE_TIMEOUT = 15.0  # a running code exchange may finish on shutdown (request timeout 15 s)
+CLOSE_TIMEOUT = 60.0  # a running code exchange may finish on shutdown (token request timeout 60 s)
 START = "start"
 # A redirect URL or console line is well below this; longer payloads are refused before any parsing.
 MAX_PAYLOAD = 4096

@@ -12,7 +12,7 @@ from pathlib import Path
 from .token_fakes import read_auth_file, write_auth_file
 
 ROOT = Path(__file__).resolve().parents[1]
-GRACE = 20.0  # stop_grace_period
+GRACE = 80.0  # stop_grace_period
 
 
 def free_port() -> int:

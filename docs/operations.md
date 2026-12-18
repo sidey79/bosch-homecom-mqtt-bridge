@@ -12,14 +12,14 @@ Das Volume `bosch-data` muss erhalten bleiben: Refresh-Tokens sind einmal verwen
 bedeutet einen neuen Login. Ein neuer Login ersetzt einen laufenden Dienst ohne Neustart (die Bridge übernimmt die
 Datei innerhalb von etwa 10 s).
 
-## Stoppen: 20 Sekunden Pflicht
+## Stoppen: 80 Sekunden Pflicht
 
-Beim Stoppen kann ein Refresh-POST laufen (bis 15 s). Die Bridge wartet auf ihn und das Schreiben von `auth.json`,
+Beim Stoppen kann ein Refresh-POST laufen (bis 60 s). Die Bridge wartet auf ihn und das Schreiben von `auth.json`,
 trennt dann den Broker (bis zu 9 s). Docker beendet nach 10 s per Voreinstellung mit SIGKILL, das kann den neuen
 Refresh-Token vernichten. Deshalb:
 
-- Compose: `stop_grace_period: 20s` ist gesetzt.
-- `docker run`: immer `--stop-timeout 20` angeben.
+- Compose: `stop_grace_period: 80s` ist gesetzt.
+- `docker run`: immer `--stop-timeout 80` angeben.
 
 ## Health
 
@@ -189,7 +189,7 @@ Login mehr.
 ## Restrisiken (ADR 0001)
 
 - **Hängender Verbindungsaufbau (Accepted risk A):** Bleibt der Aufbau zum Token-Endpunkt hängen, endet der Versuch
-  nach dem Gesamt-Timeout der Bibliothek (15 s) als unklarer Fehler und führt zu `auth_required`, obwohl nichts
+  nach dem Gesamt-Timeout der Bibliothek (60 s) als unklarer Fehler und führt zu `auth_required`, obwohl nichts
   gesendet wurde. Ein Login behebt das.
 - **Absturz während des POST:** Es gibt keinen Marker vor dem POST. Stirbt der Prozess (SIGKILL, Stromausfall, OOM)
   zwischen Antwort und Schreiben, ist der alte Refresh-Token verbraucht und der neue verloren; es folgt
