@@ -28,6 +28,9 @@ POLL_FAILED = "POLL_FAILED"
 # Consecutive failed polls before the bridge reports ``error`` and takes devices offline. Single cloud
 # timeouts are common and recover on the next poll; they are logged but change no MQTT state.
 FAILURE_THRESHOLD = 3
+# While the cloud stays unreachable, every failed poll up to the threshold is a warning, then one reminder per
+# REMINDER_EVERY failed polls (about hourly at the default interval); the polls in between log at debug level.
+REMINDER_EVERY = 60
 
 
 class NoGatewaysError(Exception):
@@ -133,14 +136,21 @@ class Poller:
         except Exception as error:  # noqa: BLE001 - classified by type name only
             self._failed(error)
         else:
+            if self._failures >= FAILURE_THRESHOLD:
+                _LOGGER.info("Cloud reachable again after %d failed polls", self._failures)
             self._failures = 0
 
     def _failed(self, error: BaseException) -> None:
         name = error_name(error)
         cause = error_cause(error)
         self._failures += 1
-        _LOGGER.warning(
-            "Cloud request failed: %s%s (%d in a row)", name, f" (cause: {cause})" if cause else "", self._failures
+        loud = self._failures <= FAILURE_THRESHOLD or self._failures % REMINDER_EVERY == 0
+        _LOGGER.log(
+            logging.WARNING if loud else logging.DEBUG,
+            "Cloud request failed: %s%s (%d in a row)",
+            name,
+            f" (cause: {cause})" if cause else "",
+            self._failures,
         )
         if self.status == "auth_required":
             self._failures = 0  # counting starts afresh after the login
