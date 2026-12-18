@@ -133,8 +133,8 @@ Fehlt `auth.json` oder ist sie ungültig, folgt `auth_required` ohne POST.
 `ConnectionTimeoutError` nur, solange der Connector die Verbindung aufbaut (`_connect_and_send_request`, vor
 `req.send`); das ist K4. `ConnectionTimeoutError` ist selbst ein `TimeoutError` und wird deshalb vor K5 geprüft.
 `SocketTimeoutError` (Lesen) bleibt K5. Der Gesamt-Timeout bricht die Anfrage dort ab, wo sie gerade steht, und
-erscheint als einfacher `TimeoutError`, auch wenn er im Aufbau ablief; er bleibt K5. Weil 1.8.2 nur
-`ClientTimeout(total=15)` setzt, endet ein hängender Aufbau mit dieser Bibliothek als K5. K4 per Timeout entsteht
+erscheint als einfacher `TimeoutError`, auch wenn er im Aufbau ablief; er bleibt K5. Weil 1.11.0 für den Token-Request nur
+`TOKEN_TIMEOUT = ClientTimeout(total=60)` setzt, endet ein hängender Aufbau mit dieser Bibliothek als K5. K4 per Timeout entsteht
 erst, wenn ein `connect`- oder `sock_connect`-Timeout gesetzt ist. Tests mit echter `ClientSession` und hängendem
 Connector belegen beides.
 

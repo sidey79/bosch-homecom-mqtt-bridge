@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from homecom_alt.const import DEFAULT_TIMEOUT
+from homecom_alt.const import TOKEN_TIMEOUT
 
 from bosch_homecom_mqtt_bridge.auth import store as store_module
 from bosch_homecom_mqtt_bridge.auth.store import (
@@ -654,7 +654,7 @@ class InProcessLockTest(StoreTestCase):
 class CrossProcessTest(StoreTestCase):
     def test_default_lock_timeout_exceeds_request_timeout(self) -> None:
         # Longer than the library's request timeout, so a refresh POST under the lock finishes first.
-        self.assertGreater(DEFAULT_LOCK_TIMEOUT, DEFAULT_TIMEOUT.total)
+        self.assertGreater(DEFAULT_LOCK_TIMEOUT, TOKEN_TIMEOUT.total)
         self.assertEqual(self.store.lock_timeout, DEFAULT_LOCK_TIMEOUT)
 
     def test_event_loop_keeps_running_while_lock_is_held(self) -> None:
