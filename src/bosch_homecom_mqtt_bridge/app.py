@@ -4,7 +4,7 @@ Shutdown (ADR 0001): SIGTERM/SIGINT set a stop event. In the ``finally`` of ``ru
 is closed first, together with the MQTT login (a running refresh POST or code exchange and its ``auth.json``
 write finish), then the ``ClientSession``,
 then the MQTT publisher (final status, broker ack, at most 9 s). All of it stays within the container's
-``stop_grace_period`` of 20 s; the publisher timeout is shortened if the refresh used up the time.
+``stop_grace_period`` of 80 s; the publisher timeout is shortened if the refresh used up the time.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from .poller import Poller
 from .publisher import STOP_TIMEOUT, MqttPublisher
 
 _LOGGER = logging.getLogger(__name__)
-SHUTDOWN_BUDGET = 18.0  # seconds, below stop_grace_period (20 s)
+SHUTDOWN_BUDGET = 78.0  # seconds, below stop_grace_period (80 s)
 
 
 def readiness(status: str, broker_connected: bool) -> str:
@@ -63,7 +63,7 @@ async def run(config: Config, stop: asyncio.Event | None = None) -> int:
         stopped_at = time.monotonic()
         try:
             # Side by side, so a refresh waiting behind the login's store lock is cancelled at once and
-            # the two 15 s request timeouts do not add up.
+            # the two 60 s request timeouts do not add up.
             results = await asyncio.gather(
                 *([login.aclose()] if login is not None else []), tokens.aclose(), return_exceptions=True
             )

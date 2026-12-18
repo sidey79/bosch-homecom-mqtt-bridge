@@ -11,7 +11,7 @@ Timeouts: aiohttp raises ``ConnectionTimeoutError`` only while the connector is 
 (``client.py``, ``_connect_and_send_request``), before ``req.send``; that is K4. A read timeout
 (``SocketTimeoutError``) and the total timeout are K5: the total timer cancels the request wherever
 it is and surfaces as a plain ``TimeoutError``, even if it fired during connection setup. homecom_alt
-1.8.2 sets only ``ClientTimeout(total=15)``, so with it a hanging connection setup stays K5.
+1.11.0 sets only ``TOKEN_TIMEOUT = ClientTimeout(total=60)`` for the token request, so with it a hanging connection setup stays K5.
 """
 from __future__ import annotations
 

@@ -151,18 +151,18 @@ class HangingConnector(BaseConnector):
 
 
 class RealTimeoutWrappingTest(unittest.IsolatedAsyncioTestCase):
-    """How aiohttp and homecom_alt 1.8.2 wrap a hanging connection setup (real ClientSession)."""
+    """How aiohttp and homecom_alt 1.11.0 wrap a hanging connection setup (real ClientSession)."""
 
     async def refresh_error(self, timeout: ClientTimeout) -> Exception:
         async with ClientSession(connector=HangingConnector()) as session:
             options = ConnectionOptions(refresh_token="FAKE-refresh-sent", auth_provider=False)
             api = HomeComAlt(session, options, auth_provider=True)
-            with mock.patch.object(homecom_base, "DEFAULT_TIMEOUT", timeout), self.assertRaises(Exception) as ctx:
+            with mock.patch.object(homecom_base, "TOKEN_TIMEOUT", timeout), self.assertRaises(Exception) as ctx:
                 await api.get_token(force=True)
         return ctx.exception
 
     def test_library_sets_only_a_total_timeout(self) -> None:
-        self.assertEqual(homecom_base.DEFAULT_TIMEOUT, ClientTimeout(total=15))
+        self.assertEqual(homecom_base.TOKEN_TIMEOUT, ClientTimeout(total=60))
 
     async def test_connect_timeout_is_k4(self) -> None:
         error = await self.refresh_error(ClientTimeout(total=5, connect=0.05))

@@ -237,7 +237,7 @@ class MqttLoginTest(unittest.IsolatedAsyncioTestCase):
 class LifetimeTest(unittest.TestCase):
     def test_defaults(self) -> None:
         self.assertEqual(mqtt_login_module.LOGIN_LIFETIME, 600.0)
-        self.assertLessEqual(mqtt_login_module.CLOSE_TIMEOUT, 15.0)
+        self.assertLessEqual(mqtt_login_module.CLOSE_TIMEOUT, 60.0)
 
 
 if __name__ == "__main__":

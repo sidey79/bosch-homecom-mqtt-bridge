@@ -133,8 +133,8 @@ Fehlt `auth.json` oder ist sie ungültig, folgt `auth_required` ohne POST.
 `ConnectionTimeoutError` nur, solange der Connector die Verbindung aufbaut (`_connect_and_send_request`, vor
 `req.send`); das ist K4. `ConnectionTimeoutError` ist selbst ein `TimeoutError` und wird deshalb vor K5 geprüft.
 `SocketTimeoutError` (Lesen) bleibt K5. Der Gesamt-Timeout bricht die Anfrage dort ab, wo sie gerade steht, und
-erscheint als einfacher `TimeoutError`, auch wenn er im Aufbau ablief; er bleibt K5. Weil 1.8.2 nur
-`ClientTimeout(total=15)` setzt, endet ein hängender Aufbau mit dieser Bibliothek als K5. K4 per Timeout entsteht
+erscheint als einfacher `TimeoutError`, auch wenn er im Aufbau ablief; er bleibt K5. Weil 1.11.0 für den Token-Request nur
+`TOKEN_TIMEOUT = ClientTimeout(total=60)` setzt, endet ein hängender Aufbau mit dieser Bibliothek als K5. K4 per Timeout entsteht
 erst, wenn ein `connect`- oder `sock_connect`-Timeout gesetzt ist. Tests mit echter `ClientSession` und hängendem
 Connector belegen beides.
 
@@ -165,9 +165,9 @@ Schalter.
 
 ## Deployment-Annahme T2
 
-Der Dienst muss beim Stoppen genug Zeit bekommen, damit ein laufender POST (bis 15 s) samt Schreiben fertig
-wird. Die Docker-Voreinstellung von 10 s reicht dafür nicht. `stop_grace_period: 20s` in Compose bzw.
-`docker run --stop-timeout 20` sind deshalb Pflicht; PR 6 setzt den Compose-Eintrag und dokumentiert beides in
+Der Dienst muss beim Stoppen genug Zeit bekommen, damit ein laufender POST (bis 60 s) samt Schreiben fertig
+wird. Die Docker-Voreinstellung von 10 s reicht dafür nicht. `stop_grace_period: 80s` in Compose bzw.
+`docker run --stop-timeout 80` sind deshalb Pflicht; PR 6 setzt den Compose-Eintrag und dokumentiert beides in
 `docs/operations.md`. Das reicht, weil `aclose()` das Warten auf den Lock abbricht; vor dem POST ist das sicher.
 Signal-Handler folgen ebenfalls in PR 6.
 
@@ -178,14 +178,14 @@ unabgeholt bleibt.
 ## Akzeptierte Restrisiken
 
 - **Hängender Verbindungsaufbau (Accepted risk, Nutzerentscheidung 2026-10-06, Entscheidung A):** Mit
-  `homecom_alt` 1.8.2 (`ClientTimeout(total=15)`) endet ein hängender Verbindungsaufbau als K5 und damit in
+  `homecom_alt` 1.11.0 (`TOKEN_TIMEOUT = ClientTimeout(total=60)`) endet ein hängender Verbindungsaufbau als K5 und damit in
   `auth_required`, obwohl nichts gesendet wurde. Das ist als Restrisiko akzeptiert. PR 6 führt **keinen**
   `connect`-Timeout ein.
 - **Absturz während des POST (Info I1):** Es gibt keinen Write-Ahead-Marker vor dem POST. Stirbt der Prozess
   zwischen Senden und Schreiben, kann ein rotierter Refresh-Token verloren gehen; nach dem Neustart folgt dann
   K1/K2 und ein Login. Ein Marker vor jedem POST würde jeden Neustart nach einem Absturz in `auth_required`
   schicken, auch wenn der POST nie rausging. Abgewogen ist das gegen die kurze Lücke; den geordneten Stopp deckt
-  T2 ab (Docker-Voreinstellung 10 s < POST-Timeout 15 s, daher 20 s Pflicht).
+  T2 ab (Docker-Voreinstellung 10 s < POST-Timeout 60 s, daher 80 s Pflicht).
 - **Backup-Restore ersetzt die Tokens bewusst:** Ein zurückgespieltes `auth.json` wird übernommen (Datei-Identität).
   Backups enthalten Live-Secrets und gehören entsprechend geschützt. Weil Refresh-Tokens einmal verwendbar sind,
   ist der Token im Backup nach einem Restore meist schon verbraucht; dann folgt K1/K2 und ein neuer Login.

@@ -53,7 +53,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 LOCK_FILE_NAME = "auth.lock"
-DEFAULT_LOCK_TIMEOUT = 30.0  # longer than the 15 s request timeout of a refresh POST
+DEFAULT_LOCK_TIMEOUT = 90.0  # longer than the 60 s token request timeout (TOKEN_TIMEOUT) of a refresh POST
 DEFAULT_POLL_INTERVAL = 0.1
 MAX_AUTH_FILE_SIZE = 64 * 1024  # far above any valid file (tokens are a few KiB at most)
 MAX_REFRESH_POSTS = 16
