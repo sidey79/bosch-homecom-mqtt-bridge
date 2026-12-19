@@ -14,7 +14,7 @@ from yarl import URL
 
 from bosch_homecom_mqtt_bridge.auth.token_manager import TokenManager
 from bosch_homecom_mqtt_bridge.config import load_config
-from bosch_homecom_mqtt_bridge.poller import FAILURE_THRESHOLD, Poller, error_cause, error_name
+from bosch_homecom_mqtt_bridge.poller import FAILURE_THRESHOLD, REMINDER_EVERY, Poller, error_cause, error_name
 from bosch_homecom_mqtt_bridge.publisher import MqttPublisher
 
 from .test_protocol import FakeClient, eventually
@@ -334,6 +334,25 @@ class FailureTest(PollerTestCase):
         self.poller.set_status("ready")  # the login succeeded
         self.poller._failed(TimeoutError())
         self.assertEqual(self.poller.status, "ready")
+
+    async def test_a_lasting_outage_logs_warnings_up_to_the_threshold_then_hourly_and_recovery_once(self) -> None:
+        with self.assertLogs("bosch_homecom_mqtt_bridge.poller", level="DEBUG") as logs:
+            for _ in range(REMINDER_EVERY + 1):
+                self.poller._failed(TimeoutError())
+            self.poller.set_status("ready")
+            self.poller._failures = 0
+        failed = [(r.levelno, r.getMessage()) for r in logs.records if r.getMessage().startswith("Cloud request failed")]
+        loud = [count for (level, message), count in zip(failed, range(1, REMINDER_EVERY + 2)) if level == logging.WARNING]
+        self.assertEqual(loud, [*range(1, FAILURE_THRESHOLD + 1), REMINDER_EVERY])
+        self.assertTrue(all(level == logging.DEBUG for level, _m in failed[FAILURE_THRESHOLD:REMINDER_EVERY - 1]))
+
+    async def test_recovery_after_an_outage_is_logged_once(self) -> None:
+        await self.ready()
+        self.fail_polls(FAILURE_THRESHOLD)
+        await eventually(lambda: self.poller.status == "error")
+        await eventually(lambda: self.poller.status == "ready")
+        recovered = [m for m in self.log.messages() if m.startswith("Cloud reachable again")]
+        self.assertEqual(recovered, [f"Cloud reachable again after {FAILURE_THRESHOLD} failed polls"])
 
     async def test_the_threshold_reports_error_and_offline_once(self) -> None:
         await self.ready()

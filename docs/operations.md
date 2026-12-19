@@ -121,6 +121,13 @@ attr bosch_tronic devStateIcon online:10px-kreis-gruen offline:10px-kreis-rot
 
 Die Bridge liest nur; der einzige Befehl ist der optionale Login (nächster Abschnitt).
 
+### Gateway nicht erreichbar (504 / NoDataError)
+
+Antwortet die Bosch-Cloud auf jede Ressource mit 504, erreicht sie das Gateway nicht (z. B. WLAN-Verlust der Heizung); das ist kein Login-Fehler. Die Bridge meldet das so:
+
+- Nach 3 aufeinanderfolgenden Fehlläufen (rund 3 Minuten bei 60 s Intervall) wechselt `bridge/status` auf `error` (`cloud request failed (NoDataError)`), `bridge/error` sendet einmal `POLL_FAILED` und `<deviceId>/availability` wird `offline`. Bei Wiederkehr folgen `ready` und `online`. FHEM oder n8n können auf `availability` = `offline` benachrichtigen.
+- Log: Die ersten 3 Fehlläufe und danach alle 60 Fehlläufe (etwa stündlich) erscheinen als WARNING, die Läufe dazwischen nur auf DEBUG. Die Wiederkehr steht einmal als INFO (`Cloud reachable again after N failed polls`).
+
 ### Login aus FHEM (optional)
 
 Mit `MQTT_LOGIN_ENABLED=true` im `.env` lässt sich der Login aus FHEM anstoßen, statt `login` im Terminal
